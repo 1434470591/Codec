@@ -1,0 +1,56 @@
+# Local editor and OS files
+.DS_Store
+.vscode/
+
+# Python caches and local tooling caches
+__pycache__/
+*.py[cod]
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Protected datasets and experiment artifacts
+data/
+dataset/
+datasets/
+ckpt/
+ckpts/
+checkpoint/
+checkpoints/
+runs/
+logs/
+results/
+outputs/
+wandb/
+
+# Nested dependency checkout
+flash-attention/
+
+# Model weights, binary data, and generated archives
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.bin
+*.npy
+*.npz
+*.h5
+*.hdf5
+*.mat
+*.pkl
+*.pickle
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+
+# Public upload risk files
+paper/*.pdf
+CODEX_HANDOFF*.md

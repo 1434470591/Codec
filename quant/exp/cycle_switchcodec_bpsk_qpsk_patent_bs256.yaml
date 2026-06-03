@@ -1,0 +1,62 @@
+dataset:
+  _target_: quant.datasets.SequenceDataset
+  root_dir: "datasets/patent/bpsk_qpsk_50_50/train"
+  signal_length: 2560
+  sync: False
+
+val_dataset:
+  _target_: quant.datasets.SequenceDataset
+  root_dir: "datasets/patent/bpsk_qpsk_50_50/val"
+  signal_length: 2560
+  sync: False
+
+model:
+  _target_: quant.models.cycle_switchcodec.CycleSwitchAutoencoder
+  patch_channels: 8
+  channels: [128, 256, 256]
+  resnet_count: 3
+  signal_length: ${dataset.signal_length}
+  num_experts: 2
+  fsq_bits: 6
+  residual_fsq_levels: [3, 3, 3]
+  is_causal: False
+  num_transformer_blocks: 4
+  lookahead_tokens: 0
+  use_rope: False
+  samples_per_symbol: 16
+
+criterion:
+  _target_: torch.nn.MSELoss
+
+optimizer:
+  _target_: torch.optim.Adam
+  lr: 5e-6
+
+training:
+  batch_size: 256
+  n_epochs: 1000
+  log_loss_every: 100
+  device: "cuda"
+  test_run: False
+  checkpoint_after_epochs: [500]
+  train_fraction: 0.95
+  use_scheduler: True
+  use_ema: True
+  load_checkpoint: False
+  w_q: 1.0
+  best_checkpoint_name: "best_val.ckpt"
+  run_dir: "cycle_switchcodec_bpsk_qpsk_patent_bs256_lr5e-6"
+
+scheduler:
+  _target_: torch.optim.lr_scheduler.ReduceLROnPlateau
+
+ema:
+   _target_: ema_pytorch.EMA
+   beta: 0.9999
+   update_after_step: 100
+   update_every: 10
+
+plot:
+  window: 32
+  after_epochs: [1, 3, 5, 7]
+  every_epochs: 5
