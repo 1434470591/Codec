@@ -52,5 +52,5 @@ flash-attention/
 *.zip
 
 # Public upload risk files
-paper/*.pdf
-CODEX_HANDOFF*.md
+# paper/*.pdf
+# CODEX_HANDOFF*.md
