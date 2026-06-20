@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 620" width="1100" height="620" font-family="Arial, Helvetica, sans-serif">
+  <rect width="1100" height="620" fill="#FFFFFF"/>
+  <defs>
+    <marker id="arrow-default" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#555555"/>
+    </marker>
+    <marker id="arrow-c0" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#10B981"/>
+    </marker>
+    <marker id="arrow-c1" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#2563EB"/>
+    </marker>
+    <marker id="arrow-c2" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#7C3AED"/>
+    </marker>
+    <marker id="arrow-c3" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+      <polygon points="0 0, 8 4, 0 8" fill="#6B7280"/>
+    </marker>
+  </defs>
+  <rect x="-4.0" y="64.0" width="188.0" height="262.0" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="1" rx="8"/>
+  <text x="4.0" y="80.0" font-size="11" fill="#999999" font-weight="bold">Input and Training Batches</text>
+  <rect x="165.0" y="60.0" width="960.0" height="427.0" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1" rx="8"/>
+  <text x="173.0" y="76.0" font-size="11" fill="#999999" font-weight="bold">CycleSwitch Tokenizer</text>
+  <rect x="58.0" y="496.0" width="939.0" height="98.0" fill="#F9FAFB" stroke="#D1D5DB" stroke-width="1" rx="8"/>
+  <text x="66.0" y="512.0" font-size="11" fill="#999999" font-weight="bold">Training / Export Scripts</text>
+  <path d="M 90.0,142.0 L 90.0,168.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="65.0" y="137.0" width="50.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="90.0" y="149.0" font-size="10" fill="#777777" text-anchor="middle">samples</text>
+  <path d="M 90.0,222.0 L 90.0,248.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="71.0" y="217.0" width="38.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="90.0" y="229.0" font-size="10" fill="#777777" text-anchor="middle">batch</text>
+  <path d="M 144.0,248.0 L 198.0,221.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="164.0" y="216.5" width="14.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="171.0" y="228.5" font-size="10" fill="#777777" text-anchor="middle">x</text>
+  <path d="M 298.5,169.0 L 334.0,150.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="303.3" y="141.5" width="26.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="316.3" y="153.5" font-size="10" fill="#777777" text-anchor="middle">I/Q</text>
+  <path d="M 455.0,120.0 L 485.0,120.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="442.0" y="102.0" width="56.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="470.0" y="114.0" font-size="10" fill="#777777" text-anchor="middle">features</text>
+  <path d="M 298.5,221.0 L 339.6,243.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="291.1" y="214.0" width="56.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="319.1" y="226.0" font-size="10" fill="#777777" text-anchor="middle">waveform</text>
+  <path d="M 455.0,270.0 L 485.0,270.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="442.0" y="252.0" width="56.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="470.0" y="264.0" font-size="10" fill="#777777" text-anchor="middle">latent z</text>
+  <path d="M 605.0,141.3 L 635.0,151.9" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="592.0" y="128.6" width="56.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="620.0" y="140.6" font-size="10" fill="#777777" text-anchor="middle">features</text>
+  <path d="M 589.1,243.0 L 652.7,204.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="613.9" y="205.5" width="14.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="620.9" y="217.5" font-size="10" fill="#777777" text-anchor="middle">z</text>
+  <path d="M 765.0,175.0 L 780.0,175.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="732.5" y="157.0" width="80.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="772.5" y="169.0" font-size="10" fill="#777777" text-anchor="middle">expert probs</text>
+  <path d="M 605.0,279.7 L 637.5,284.9" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="614.2" y="264.3" width="14.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="621.2" y="276.3" font-size="10" fill="#777777" text-anchor="middle">z</text>
+  <path d="M 762.5,295.0 L 780.0,295.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="743.2" y="277.0" width="56.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="771.2" y="289.0" font-size="10" fill="#777777" text-anchor="middle">base_idx</text>
+  <path d="M 605.0,274.8 Q 690.1,311.8 780.0,289.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="663.3" y="278.8" width="56.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="691.3" y="290.8" font-size="10" fill="#777777" text-anchor="middle">residual</text>
+  <path d="M 850.5,324.0 L 839.9,393.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <path d="M 852.7,204.0 L 837.6,393.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="823.1" y="280.5" width="44.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="845.1" y="292.5" font-size="10" fill="#777777" text-anchor="middle">expert</text>
+  <path d="M 760.0,425.0 L 750.0,425.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <path d="M 813.7,324.0 Q 745.3,335.5 711.3,396.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <path d="M 892.5,204.0 Q 914.1,258.7 972.5,266.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="892.3" y="228.9" width="62.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="923.3" y="240.9" font-size="10" fill="#777777" text-anchor="middle">expert id</text>
+  <path d="M 930.0,295.0 Q 931.2,325.0 932.5,295.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <path d="M 878.1,393.0 L 971.0,324.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <path d="M 1011.1,324.0 L 1013.8,394.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="990.5" y="341.0" width="44.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="1012.5" y="353.0" font-size="10" fill="#777777" text-anchor="middle">tokens</text>
+  <path d="M 220.0,545.0 L 260.0,545.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="215.0" y="527.0" width="50.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="240.0" y="539.0" font-size="10" fill="#777777" text-anchor="middle">forward</text>
+  <path d="M 410.0,545.0 L 457.5,545.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="405.8" y="527.0" width="56.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="433.8" y="539.0" font-size="10" fill="#777777" text-anchor="middle">backprop</text>
+  <path d="M 592.5,545.0 L 640.0,545.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="600.2" y="527.0" width="32.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="616.2" y="539.0" font-size="10" fill="#777777" text-anchor="middle">save</text>
+  <path d="M 770.0,545.0 L 815.0,545.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)"/>
+  <rect x="776.5" y="527.0" width="32.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="792.5" y="539.0" font-size="10" fill="#777777" text-anchor="middle">load</text>
+  <path d="M 922.0,518.0 Q 974.2,508.2 984.0,456.0" stroke="#555555" stroke-width="2" fill="none" marker-end="url(#arrow-default)" stroke-dasharray="8,4"/>
+  <rect x="914.6" y="479.6" width="98.0" height="16" fill="#FFFFFF" rx="3" opacity="0.85"/>
+  <text x="963.6" y="491.6" font-size="10" fill="#777777" text-anchor="middle">token CSV / IDs</text>
+  <rect x="25.0" y="88.0" width="130.0" height="54.0" fill="#D1FAE5" stroke="#10B981" stroke-width="2" rx="8"/>
+  <text x="90.0" y="112.0" font-size="13" fill="#333333" text-anchor="middle" font-weight="bold">I/Q sequence</text>
+  <text x="90.0" y="127.0" font-size="10" fill="#888888" text-anchor="middle">B x 2L</text>
+  <rect x="25.0" y="168.0" width="130.0" height="54.0" fill="#D1FAE5" stroke="#10B981" stroke-width="2" rx="8"/>
+  <text x="90.0" y="192.1" font-size="13" fill="#333333" text-anchor="middle" font-weight="bold">Dataset</text>
+  <text x="90.0" y="207.1" font-size="10" fill="#888888" text-anchor="middle">SequenceDataset</text>
+  <rect x="20.0" y="248.0" width="140.0" height="54.0" fill="#D1FAE5" stroke="#10B981" stroke-width="2" rx="8"/>
+  <text x="90.0" y="272.1" font-size="13" fill="#333333" text-anchor="middle" font-weight="bold">DataLoader batch</text>
+  <text x="90.0" y="287.1" font-size="10" fill="#888888" text-anchor="middle">train / validation</text>
+  <rect x="195.0" y="169.0" width="110.0" height="52.0" fill="#D1FAE5" stroke="#10B981" stroke-width="2" rx="8"/>
+  <text x="250.0" y="192.1" font-size="13" fill="#333333" text-anchor="middle" font-weight="bold">Input x</text>
+  <text x="250.0" y="207.1" font-size="10" fill="#888888" text-anchor="middle">B x 2L</text>
+  <rect x="325.0" y="90.0" width="130.0" height="60.0" fill="#DBEAFE" stroke="#2563EB" stroke-width="2" rx="8"/>
+  <text x="390.0" y="109.5" font-size="13" fill="#333333" text-anchor="middle" font-weight="bold">CycleFeature</text>
+  <text x="390.0" y="124.5" font-size="13" fill="#333333" text-anchor="middle" font-weight="bold">Extractor</text>
+  <text x="390.0" y="139.6" font-size="10" fill="#888888" text-anchor="middle">token statistics</text>
+  <rect x="485.0" y="93.0" width="120.0" height="54.0" fill="#DBEAFE" stroke="#2563EB" stroke-width="2" rx="8"/>
+  <text x="545.0" y="117.0" font-size="13" fill="#333333" text-anchor="middle" font-weight="bold">Cycle features</text>
+  <text x="545.0" y="132.1" font-size="10" fill="#888888" text-anchor="middle">B x T x 5</text>
+  <rect x="325.0" y="243.0" width="130.0" height="54.0" fill="#DBEAFE" stroke="#2563EB" stroke-width="2" rx="8"/>
+  <text x="390.0" y="267.1" font-size="13" fill="#333333" text-anchor="middle" font-weight="bold">DownSampler</text>
+  <text x="390.0" y="282.1" font-size="10" fill="#888888" text-anchor="middle">neural encoder</text>
+  <rect x="485.0" y="243.0" width="120.0" height="54.0" fill="#DBEAFE" stroke="#2563EB" stroke-width="2" rx="8"/>
+  <text x="545.0" y="267.1" font-size="13" fill="#333333" text-anchor="middle" font-weight="bold">Latent z</text>
+  <text x="545.0" y="282.1" font-size="10" fill="#888888" text-anchor="middle">B x T x d</text>
+  <rect x="635.0" y="146.0" width="130.0" height="58.0" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2" rx="8"/>
+  <text x="700.0" y="172.1" font-size="13" fill="#333333" text-anchor="middle" font-weight="bold">CycleRouter</text>
+  <text x="700.0" y="187.1" font-size="10" fill="#888888" text-anchor="middle">concat(z, features)</text>
+  <rect x="780.0" y="146.0" width="150.0" height="58.0" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2" rx="8"/>
+  <text x="855.0" y="172.1" font-size="13" fill="#333333" text-anchor="middle" font-weight="bold">Expert probs</text>
+  <text x="855.0" y="187.1" font-size="10" fill="#888888" text-anchor="middle">train sample / encode argmax</text>
+  <rect x="637.5" y="268.0" width="125.0" height="54.0" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2" rx="8"/>
+  <text x="700.0" y="292.1" font-size="13" fill="#333333" text-anchor="middle" font-weight="bold">Shared FSQ</text>
+  <text x="700.0" y="307.1" font-size="10" fill="#888888" text-anchor="middle">base quantizer</text>
+  <rect x="780.0" y="266.0" width="150.0" height="58.0" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2" rx="8"/>
+  <text x="855.0" y="292.1" font-size="13" fill="#333333" text-anchor="middle" font-weight="bold">Base + residual</text>
+  <text x="855.0" y="307.1" font-size="10" fill="#888888" text-anchor="middle">base_idx, z - base</text>
+  <rect x="760.0" y="393.0" width="150.0" height="64.0" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2" rx="8"/>
+  <text x="835.0" y="414.6" font-size="13" fill="#333333" text-anchor="middle" font-weight="bold">ResidualFSQ</text>
+  <text x="835.0" y="429.6" font-size="13" fill="#333333" text-anchor="middle" font-weight="bold">ExpertBank</text>
+  <text x="835.0" y="444.6" font-size="10" fill="#888888" text-anchor="middle">K residual FSQ experts</text>
+  <rect x="590.0" y="396.0" width="160.0" height="58.0" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2" rx="8"/>
+  <text x="670.0" y="422.1" font-size="13" fill="#333333" text-anchor="middle" font-weight="bold">Quantized latent zq</text>
+  <text x="670.0" y="437.1" font-size="10" fill="#888888" text-anchor="middle">base + residual_q</text>
+  <rect x="932.5" y="266.0" width="155.0" height="58.0" fill="#EDE9FE" stroke="#7C3AED" stroke-width="2" rx="8"/>
+  <text x="1010.0" y="292.1" font-size="13" fill="#333333" text-anchor="middle" font-weight="bold">Pack composite token</text>
+  <text x="1010.0" y="307.1" font-size="10" fill="#888888" text-anchor="middle">expert, residual, base</text>
+  <rect x="935.0" y="394.0" width="160.0" height="62.0" fill="#FAF5FF" stroke="#7C3AED" stroke-width="2" rx="8"/>
+  <text x="1015.0" y="422.1" font-size="13" fill="#333333" text-anchor="middle" font-weight="bold">Composite tokens</text>
+  <text x="1015.0" y="437.1" font-size="10" fill="#888888" text-anchor="middle">Tokenizer output: B x T</text>
+  <rect x="80.0" y="518.0" width="140.0" height="54.0" fill="#F3F4F6" stroke="#6B7280" stroke-width="2" rx="8"/>
+  <text x="150.0" y="542.0" font-size="13" fill="#333333" text-anchor="middle" font-weight="bold">quant/train.py</text>
+  <text x="150.0" y="557.0" font-size="10" fill="#888888" text-anchor="middle">tokenizer training</text>
+  <rect x="260.0" y="518.0" width="150.0" height="54.0" fill="#F3F4F6" stroke="#6B7280" stroke-width="2" rx="8"/>
+  <text x="335.0" y="542.0" font-size="13" fill="#333333" text-anchor="middle" font-weight="bold">Loss signals</text>
+  <text x="335.0" y="557.0" font-size="10" fill="#888888" text-anchor="middle">codec objective + aux</text>
+  <rect x="457.5" y="518.0" width="135.0" height="54.0" fill="#F3F4F6" stroke="#6B7280" stroke-width="2" rx="8"/>
+  <text x="525.0" y="542.0" font-size="13" fill="#333333" text-anchor="middle" font-weight="bold">Update</text>
+  <text x="525.0" y="557.0" font-size="10" fill="#888888" text-anchor="middle">Adam + optional EMA</text>
+  <rect x="640.0" y="518.0" width="130.0" height="54.0" fill="#F3F4F6" stroke="#6B7280" stroke-width="2" rx="8"/>
+  <text x="705.0" y="542.0" font-size="13" fill="#333333" text-anchor="middle" font-weight="bold">Checkpoint</text>
+  <text x="705.0" y="557.0" font-size="10" fill="#888888" text-anchor="middle">best / final</text>
+  <rect x="815.0" y="518.0" width="160.0" height="54.0" fill="#F3F4F6" stroke="#6B7280" stroke-width="2" rx="8"/>
+  <text x="895.0" y="542.0" font-size="13" fill="#333333" text-anchor="middle" font-weight="bold">quant/inference.py</text>
+  <text x="895.0" y="557.0" font-size="10" fill="#888888" text-anchor="middle">encode(x) token export</text>
+  <text x="550.0" y="34.0" font-size="18" fill="#111827" text-anchor="middle">CycleSwitch Tokenizer in ./quant/: code-grounded architecture and token flow</text>
+  <text x="550.0" y="602.0" font-size="11" fill="#4B5563" text-anchor="middle">Figure expands tokenization only: cycle features + latent z -&gt; routed FSQ residual experts -&gt; composite tokens.</text>
+</svg>

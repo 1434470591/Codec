@@ -1,0 +1,298 @@
+#!/usr/bin/env python3
+"""Rename Codex skill display names by source prefix.
+
+This script only edits the YAML frontmatter ``name`` field in SKILL.md files.
+It does not rename skill directories, ARIS symlinks, manifests, or resources.
+Default mode is dry-run; pass --apply to write changes.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+ARIS_SKILLS_DIR = PROJECT_ROOT / ".agents" / "skills"
+LOCAL_SKILLS_DIR = Path("/root/.codex/skills")
+SYSTEM_SKILLS_DIR = LOCAL_SKILLS_DIR / ".system"
+GITHUB_PLUGIN_CACHE = Path("/root/.codex/plugins/cache/openai-curated/github")
+DOCS_DIR = PROJECT_ROOT / "docs"
+MANIFEST = DOCS_DIR / "skill_display_name_manifest.md"
+MANIFEST_BEFORE = DOCS_DIR / "skill_display_name_manifest_before.md"
+
+VALID_NAME = re.compile(r"^[a-z0-9-]+$")
+FRONTMATTER_RE = re.compile(r"\A---\r?\n(?P<body>.*?\r?\n)---\r?\n", re.DOTALL)
+NAME_LINE_RE = re.compile(r"(?m)^(?P<indent>\s*)name:\s*(?P<value>.+?)\s*$")
+
+
+@dataclass(frozen=True)
+class SkillEntry:
+    source: str
+    prefix: str
+    physical_path: Path
+    skill_md: Path
+    symlink_path: Path | None = None
+
+
+@dataclass(frozen=True)
+class RenamePlan:
+    entry: SkillEntry
+    current_name: str
+    base_name: str
+    new_name: str
+    status: str
+
+
+def unquote_yaml_scalar(value: str) -> str:
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+        return value[1:-1]
+    return value
+
+
+def quote_yaml_scalar(value: str) -> str:
+    return value
+
+
+def strip_current_source_prefix(name: str, prefix: str) -> str:
+    """Remove only this source's previous prefix.
+
+    Do not strip every known source prefix: names such as ``system-profile`` are
+    valid upstream skill names and must become ``aris-system-profile`` when they
+    come from ARIS, not ``aris-profile``.
+    """
+
+    result = name.strip()
+    marker = f"{prefix}-"
+    while result.startswith(marker):
+        result = result[len(marker) :]
+    return result
+
+
+def read_frontmatter_name(skill_md: Path) -> str:
+    text = skill_md.read_text(encoding="utf-8")
+    match = FRONTMATTER_RE.match(text)
+    if not match:
+        raise ValueError(f"missing YAML frontmatter: {skill_md}")
+    name_match = NAME_LINE_RE.search(match.group("body"))
+    if not name_match:
+        raise ValueError(f"missing frontmatter name: {skill_md}")
+    return unquote_yaml_scalar(name_match.group("value"))
+
+
+def replace_frontmatter_name(skill_md: Path, new_name: str) -> None:
+    text = skill_md.read_text(encoding="utf-8")
+    match = FRONTMATTER_RE.match(text)
+    if not match:
+        raise ValueError(f"missing YAML frontmatter: {skill_md}")
+    body = match.group("body")
+
+    def repl(name_match: re.Match[str]) -> str:
+        return f"{name_match.group('indent')}name: {quote_yaml_scalar(new_name)}"
+
+    new_body, count = NAME_LINE_RE.subn(repl, body, count=1)
+    if count != 1:
+        raise ValueError(f"could not replace frontmatter name: {skill_md}")
+    updated = text[: match.start("body")] + new_body + text[match.end("body") :]
+    skill_md.write_text(updated, encoding="utf-8")
+
+
+def immediate_skill_dirs(root: Path) -> list[Path]:
+    if not root.exists():
+        return []
+    return sorted(
+        [p for p in root.iterdir() if p.is_dir() and (p / "SKILL.md").exists()],
+        key=lambda p: p.name,
+    )
+
+
+def discover_skills() -> list[SkillEntry]:
+    entries: list[SkillEntry] = []
+
+    if ARIS_SKILLS_DIR.exists():
+        for link in sorted(ARIS_SKILLS_DIR.iterdir(), key=lambda p: p.name):
+            if link.name == "shared-references":
+                continue
+            if not link.is_symlink():
+                continue
+            target = link.resolve()
+            skill_md = target / "SKILL.md"
+            if skill_md.exists():
+                entries.append(
+                    SkillEntry(
+                        source="ARIS",
+                        prefix="aris",
+                        physical_path=target,
+                        skill_md=skill_md,
+                        symlink_path=link,
+                    )
+                )
+
+    for skill_dir in immediate_skill_dirs(LOCAL_SKILLS_DIR):
+        if skill_dir.name == ".system":
+            continue
+        entries.append(
+            SkillEntry(
+                source="Local",
+                prefix="local",
+                physical_path=skill_dir,
+                skill_md=skill_dir / "SKILL.md",
+            )
+        )
+
+    for skill_dir in immediate_skill_dirs(SYSTEM_SKILLS_DIR):
+        entries.append(
+            SkillEntry(
+                source="System",
+                prefix="system",
+                physical_path=skill_dir,
+                skill_md=skill_dir / "SKILL.md",
+            )
+        )
+
+    if GITHUB_PLUGIN_CACHE.exists():
+        for skill_md in sorted(GITHUB_PLUGIN_CACHE.glob("*/skills/*/SKILL.md")):
+            entries.append(
+                SkillEntry(
+                    source="GitHub",
+                    prefix="github",
+                    physical_path=skill_md.parent,
+                    skill_md=skill_md,
+                )
+            )
+
+    dedup: dict[Path, SkillEntry] = {}
+    for entry in entries:
+        dedup[entry.skill_md.resolve()] = entry
+    return sorted(dedup.values(), key=lambda e: (e.source, str(e.physical_path)))
+
+
+def build_plan(entries: list[SkillEntry]) -> list[RenamePlan]:
+    plans: list[RenamePlan] = []
+    for entry in entries:
+        current_name = read_frontmatter_name(entry.skill_md)
+        base_name = strip_current_source_prefix(current_name, entry.prefix)
+        new_name = f"{entry.prefix}-{base_name}"
+        status = "unchanged" if current_name == new_name else "rename"
+        plans.append(
+            RenamePlan(
+                entry=entry,
+                current_name=current_name,
+                base_name=base_name,
+                new_name=new_name,
+                status=status,
+            )
+        )
+    return plans
+
+
+def validate_plan(plans: list[RenamePlan]) -> None:
+    errors: list[str] = []
+    seen: dict[str, RenamePlan] = {}
+    for plan in plans:
+        if not plan.base_name:
+            errors.append(f"empty base name: {plan.entry.skill_md}")
+        if not VALID_NAME.fullmatch(plan.new_name):
+            errors.append(f"invalid new name {plan.new_name!r}: {plan.entry.skill_md}")
+        if plan.new_name in seen:
+            errors.append(
+                "duplicate new name "
+                f"{plan.new_name!r}: {seen[plan.new_name].entry.skill_md} and {plan.entry.skill_md}"
+            )
+        seen[plan.new_name] = plan
+    if errors:
+        raise SystemExit("Validation failed:\n" + "\n".join(f"- {e}" for e in errors))
+
+
+def relative_or_absolute(path: Path) -> str:
+    try:
+        return str(path.relative_to(PROJECT_ROOT))
+    except ValueError:
+        return str(path)
+
+
+def manifest_rows(plans: list[RenamePlan], before_only: bool = False) -> str:
+    header = "| Source | Physical path | Symlink path | Original name | New name | Status |\n"
+    sep = "|---|---|---|---|---|---|\n"
+    rows = []
+    for plan in plans:
+        symlink = relative_or_absolute(plan.entry.symlink_path) if plan.entry.symlink_path else ""
+        new_name = "" if before_only else plan.new_name
+        status = "backup" if before_only else plan.status
+        rows.append(
+            "| {source} | `{path}` | {symlink} | `{old}` | {new} | {status} |".format(
+                source=plan.entry.source,
+                path=relative_or_absolute(plan.entry.physical_path),
+                symlink=f"`{symlink}`" if symlink else "",
+                old=plan.current_name,
+                new=f"`{new_name}`" if new_name else "",
+                status=status,
+            )
+        )
+    return header + sep + "\n".join(rows) + "\n"
+
+
+def write_manifests(plans: list[RenamePlan]) -> None:
+    DOCS_DIR.mkdir(exist_ok=True)
+    before = (
+        "# Skill Display Name Manifest Before\n\n"
+        "Backup of SKILL.md frontmatter names before source-prefix renaming.\n\n"
+        + manifest_rows(plans, before_only=True)
+    )
+    after = (
+        "# Skill Display Name Manifest\n\n"
+        "Slash-menu display names are grouped by source using hyphen-safe prefixes. "
+        "Only SKILL.md frontmatter `name:` fields are changed; physical directories, "
+        "ARIS symlinks, and ARIS manifests are not renamed.\n\n"
+        + manifest_rows(plans)
+    )
+    MANIFEST_BEFORE.write_text(before, encoding="utf-8")
+    MANIFEST.write_text(after, encoding="utf-8")
+
+
+def print_plan(plans: list[RenamePlan]) -> None:
+    for plan in plans:
+        marker = "==" if plan.current_name == plan.new_name else "->"
+        print(
+            f"[{plan.entry.source}] {plan.current_name} {marker} {plan.new_name} "
+            f"({relative_or_absolute(plan.entry.skill_md)})"
+        )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dry-run", action="store_true", help="Print the rename plan without writing")
+    parser.add_argument("--apply", action="store_true", help="Apply frontmatter name changes")
+    args = parser.parse_args()
+
+    if args.dry_run and args.apply:
+        parser.error("--dry-run and --apply are mutually exclusive")
+
+    apply = args.apply
+    entries = discover_skills()
+    plans = build_plan(entries)
+    validate_plan(plans)
+
+    print_plan(plans)
+    print(f"\nDiscovered: {len(plans)} skills")
+    print(f"To rename: {sum(1 for p in plans if p.status == 'rename')}")
+
+    if not apply:
+        print("\nDry-run only. Use --apply to write SKILL.md names and manifests.")
+        return 0
+
+    for plan in plans:
+        if plan.status == "rename":
+            replace_frontmatter_name(plan.entry.skill_md, plan.new_name)
+    write_manifests(plans)
+    print(f"\nWrote {MANIFEST}")
+    print(f"Wrote {MANIFEST_BEFORE}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,323 @@
+{
+  "title": "CycleSwitch Tokenizer Architecture",
+  "canvas": {
+    "width": 1100,
+    "height": 620
+  },
+  "style": {
+    "font_family": "Arial, Helvetica, sans-serif",
+    "font_size": 13,
+    "bg_color": "#FFFFFF",
+    "palette": [
+      "#10B981",
+      "#2563EB",
+      "#7C3AED",
+      "#6B7280"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "iq",
+      "label": "I/Q sequence",
+      "sublabel": "B x 2L",
+      "x": 90,
+      "y": 115,
+      "width": 130,
+      "height": 54,
+      "fill": "#D1FAE5",
+      "stroke": "#10B981"
+    },
+    {
+      "id": "dataset",
+      "label": "Dataset",
+      "sublabel": "SequenceDataset",
+      "x": 90,
+      "y": 195,
+      "width": 130,
+      "height": 54,
+      "fill": "#D1FAE5",
+      "stroke": "#10B981"
+    },
+    {
+      "id": "batch",
+      "label": "DataLoader batch",
+      "sublabel": "train / validation",
+      "x": 90,
+      "y": 275,
+      "width": 140,
+      "height": 54,
+      "fill": "#D1FAE5",
+      "stroke": "#10B981"
+    },
+    {
+      "id": "x",
+      "label": "Input x",
+      "sublabel": "B x 2L",
+      "x": 250,
+      "y": 195,
+      "width": 110,
+      "height": 52,
+      "fill": "#D1FAE5",
+      "stroke": "#10B981"
+    },
+    {
+      "id": "cycle_feature",
+      "label": "CycleFeature\nExtractor",
+      "sublabel": "token statistics",
+      "x": 390,
+      "y": 120,
+      "width": 130,
+      "height": 60,
+      "fill": "#DBEAFE",
+      "stroke": "#2563EB"
+    },
+    {
+      "id": "features",
+      "label": "Cycle features",
+      "sublabel": "B x T x 5",
+      "x": 545,
+      "y": 120,
+      "width": 120,
+      "height": 54,
+      "fill": "#DBEAFE",
+      "stroke": "#2563EB"
+    },
+    {
+      "id": "downsampler",
+      "label": "DownSampler",
+      "sublabel": "neural encoder",
+      "x": 390,
+      "y": 270,
+      "width": 130,
+      "height": 54,
+      "fill": "#DBEAFE",
+      "stroke": "#2563EB"
+    },
+    {
+      "id": "latent",
+      "label": "Latent z",
+      "sublabel": "B x T x d",
+      "x": 545,
+      "y": 270,
+      "width": 120,
+      "height": 54,
+      "fill": "#DBEAFE",
+      "stroke": "#2563EB"
+    },
+    {
+      "id": "router",
+      "label": "CycleRouter",
+      "sublabel": "concat(z, features)",
+      "x": 700,
+      "y": 175,
+      "width": 130,
+      "height": 58,
+      "fill": "#EDE9FE",
+      "stroke": "#7C3AED"
+    },
+    {
+      "id": "expert_probs",
+      "label": "Expert probs",
+      "sublabel": "train sample / encode argmax",
+      "x": 855,
+      "y": 175,
+      "width": 150,
+      "height": 58,
+      "fill": "#EDE9FE",
+      "stroke": "#7C3AED"
+    },
+    {
+      "id": "shared_fsq",
+      "label": "Shared FSQ",
+      "sublabel": "base quantizer",
+      "x": 700,
+      "y": 295,
+      "width": 125,
+      "height": 54,
+      "fill": "#EDE9FE",
+      "stroke": "#7C3AED"
+    },
+    {
+      "id": "base_residual",
+      "label": "Base + residual",
+      "sublabel": "base_idx, z - base",
+      "x": 855,
+      "y": 295,
+      "width": 150,
+      "height": 58,
+      "fill": "#EDE9FE",
+      "stroke": "#7C3AED"
+    },
+    {
+      "id": "expert_bank",
+      "label": "ResidualFSQ\nExpertBank",
+      "sublabel": "K residual FSQ experts",
+      "x": 835,
+      "y": 425,
+      "width": 150,
+      "height": 64,
+      "fill": "#EDE9FE",
+      "stroke": "#7C3AED"
+    },
+    {
+      "id": "zq",
+      "label": "Quantized latent zq",
+      "sublabel": "base + residual_q",
+      "x": 670,
+      "y": 425,
+      "width": 160,
+      "height": 58,
+      "fill": "#EDE9FE",
+      "stroke": "#7C3AED"
+    },
+    {
+      "id": "pack",
+      "label": "Pack composite token",
+      "sublabel": "expert, residual, base",
+      "x": 1010,
+      "y": 295,
+      "width": 155,
+      "height": 58,
+      "fill": "#EDE9FE",
+      "stroke": "#7C3AED"
+    },
+    {
+      "id": "tokens",
+      "label": "Composite tokens",
+      "sublabel": "Tokenizer output: B x T",
+      "x": 1015,
+      "y": 425,
+      "width": 160,
+      "height": 62,
+      "fill": "#FAF5FF",
+      "stroke": "#7C3AED"
+    },
+    {
+      "id": "train_py",
+      "label": "quant/train.py",
+      "sublabel": "tokenizer training",
+      "x": 150,
+      "y": 545,
+      "width": 140,
+      "height": 54,
+      "fill": "#F3F4F6",
+      "stroke": "#6B7280"
+    },
+    {
+      "id": "loss",
+      "label": "Loss signals",
+      "sublabel": "codec objective + aux",
+      "x": 335,
+      "y": 545,
+      "width": 150,
+      "height": 54,
+      "fill": "#F3F4F6",
+      "stroke": "#6B7280"
+    },
+    {
+      "id": "update",
+      "label": "Update",
+      "sublabel": "Adam + optional EMA",
+      "x": 525,
+      "y": 545,
+      "width": 135,
+      "height": 54,
+      "fill": "#F3F4F6",
+      "stroke": "#6B7280"
+    },
+    {
+      "id": "checkpoint",
+      "label": "Checkpoint",
+      "sublabel": "best / final",
+      "x": 705,
+      "y": 545,
+      "width": 130,
+      "height": 54,
+      "fill": "#F3F4F6",
+      "stroke": "#6B7280"
+    },
+    {
+      "id": "inference_py",
+      "label": "quant/inference.py",
+      "sublabel": "encode(x) token export",
+      "x": 895,
+      "y": 545,
+      "width": 160,
+      "height": 54,
+      "fill": "#F3F4F6",
+      "stroke": "#6B7280"
+    }
+  ],
+  "edges": [
+    {"from": "iq", "to": "dataset", "label": "samples"},
+    {"from": "dataset", "to": "batch", "label": "batch"},
+    {"from": "batch", "to": "x", "label": "x"},
+    {"from": "x", "to": "cycle_feature", "label": "I/Q"},
+    {"from": "cycle_feature", "to": "features", "label": "features"},
+    {"from": "x", "to": "downsampler", "label": "waveform"},
+    {"from": "downsampler", "to": "latent", "label": "latent z"},
+    {"from": "features", "to": "router", "label": "features"},
+    {"from": "latent", "to": "router", "label": "z"},
+    {"from": "router", "to": "expert_probs", "label": "expert probs"},
+    {"from": "latent", "to": "shared_fsq", "label": "z"},
+    {"from": "shared_fsq", "to": "base_residual", "label": "base_idx"},
+    {"from": "latent", "to": "base_residual", "label": "residual", "curve": true},
+    {"from": "base_residual", "to": "expert_bank"},
+    {"from": "expert_probs", "to": "expert_bank", "label": "expert"},
+    {"from": "expert_bank", "to": "zq"},
+    {"from": "base_residual", "to": "zq", "curve": true},
+    {"from": "expert_probs", "to": "pack", "label": "expert id", "curve": true},
+    {"from": "base_residual", "to": "pack", "curve": true},
+    {"from": "expert_bank", "to": "pack"},
+    {"from": "pack", "to": "tokens", "label": "tokens"},
+    {"from": "train_py", "to": "loss", "label": "forward"},
+    {"from": "loss", "to": "update", "label": "backprop"},
+    {"from": "update", "to": "checkpoint", "label": "save"},
+    {"from": "checkpoint", "to": "inference_py", "label": "load"},
+    {"from": "inference_py", "to": "tokens", "label": "token CSV / IDs", "style": "dashed", "curve": true}
+  ],
+  "groups": [
+    {
+      "id": "input_group",
+      "label": "Input and Training Batches",
+      "node_ids": ["iq", "dataset", "batch"],
+      "fill": "#F0FDF4",
+      "stroke": "#BBF7D0",
+      "padding": 24
+    },
+    {
+      "id": "tokenizer_group",
+      "label": "CycleSwitch Tokenizer",
+      "node_ids": ["x", "cycle_feature", "features", "downsampler", "latent", "router", "expert_probs", "shared_fsq", "base_residual", "expert_bank", "zq", "pack", "tokens"],
+      "fill": "#F8FAFC",
+      "stroke": "#CBD5E1",
+      "padding": 30
+    },
+    {
+      "id": "script_group",
+      "label": "Training / Export Scripts",
+      "node_ids": ["train_py", "loss", "update", "checkpoint", "inference_py"],
+      "fill": "#F9FAFB",
+      "stroke": "#D1D5DB",
+      "padding": 22
+    }
+  ],
+  "labels": [
+    {
+      "text": "CycleSwitch Tokenizer in ./quant/: code-grounded architecture and token flow",
+      "x": 550,
+      "y": 34,
+      "font_size": 18,
+      "color": "#111827",
+      "anchor": "middle"
+    },
+    {
+      "text": "Figure expands tokenization only: cycle features + latent z -> routed FSQ residual experts -> composite tokens.",
+      "x": 550,
+      "y": 602,
+      "font_size": 11,
+      "color": "#4B5563",
+      "anchor": "middle"
+    }
+  ]
+}

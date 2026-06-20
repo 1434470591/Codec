@@ -1,0 +1,670 @@
+\documentclass[12pt]{ctexart}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{bookmark}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,array,tabularx}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\hypersetup{colorlinks=false,pdfborder={0 0 0},hypertexnames=false}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{0.35em}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{3pt}
+\emergencystretch=2em
+\setcounter{secnumdepth}{3}
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+\renewcommand{\thesubsubsection}{\thesubsection.\arabic{subsubsection}}
+\AtBeginDocument{\zihao{-4}}
+\newcommand{\formfield}[2]{\underline{\makebox[#1][l]{#2}}}
+\newcommand{\formlabel}[1]{\makebox[5em][c]{#1}}
+\ctexset{
+  section = {format = {\raggedright\zihao{4}\bfseries}, beforeskip = 1.6ex plus 0.4ex minus 0.2ex, afterskip = 1.0ex plus 0.2ex},
+  subsection = {format = {\raggedright\zihao{-4}\bfseries}, beforeskip = 1.3ex plus 0.3ex minus 0.2ex, afterskip = 0.7ex plus 0.2ex},
+  subsubsection = {format = {\raggedright\zihao{-4}\bfseries}, beforeskip = 1.1ex plus 0.3ex minus 0.2ex, afterskip = 0.6ex plus 0.2ex}
+}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{第 \thepage 页}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{第 \thepage 页}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+
+\begin{document}
+
+\begin{center}
+{\zihao{2}\bfseries 技术交底书}
+\end{center}
+
+\vspace{1.2em}
+\noindent\begin{tabular}{@{}l@{\quad}l@{}}
+\formlabel{案\hspace{3em}号} & \formfield{\dimexpr\textwidth-6.5em\relax}{} \\[1.1em]
+\formlabel{交底书名称} & \formfield{\dimexpr\textwidth-6.5em\relax}{一种基于循环平稳感知专家路由编解码器的数字通信信号分离的方法} \\
+\end{tabular}
+
+\vspace{0.8em}
+\noindent\begin{tabular*}{\textwidth}{@{}l@{\quad}l@{\extracolsep{\fill}}l@{\quad}l@{}}
+\formlabel{发明人} & \formfield{0.43\textwidth}{中国电子科技集团公司第七研究所}
+& \formlabel{撰写人} & \formfield{0.22\textwidth}{} \\[1.1em]
+\formlabel{撰写人电话} & \formfield{0.43\textwidth}{}
+& \formlabel{E-mail} & \formfield{0.22\textwidth}{} \\
+\end{tabular*}
+
+\vspace{1.6em}
+
+\section{相关技术背景（背景技术），与本发明最相近似的现有实现方案（现有技术）}
+
+\subsection{背景技术}
+
+在认知无线电、频谱感知、电子侦查等射频（Radio Frequency，RF）无线电应用场景中，数字通信信号接收端常需要从含干扰的复基带同相/正交（In-phase/Quadrature，I/Q）信号中恢复目标通信信号。目标感兴趣信号（Signal of Interest，SOI）可以采用二进制相移键控（Binary Phase Shift Keying，BPSK）、正交相移键控（Quadrature Phase Shift Keying，QPSK）等数字调制方式，干扰源可以来自不同通信系统、共信道信号、宽带噪声或非合作发射源。由于目标信号与干扰信号可能在时间和频率上重叠，单纯依靠固定滤波器或直接波形回归模型，往往难以同时兼顾重构误差、误码率和跨干扰源迁移能力。
+
+近年来，自然语言、图像和语音领域出现了表征学习（representation learning）配合生成式建模的技术范式：先用分词器（tokenizer）将连续信号压缩成离散或紧凑的潜在表示，再由 Transformer（转换器）等模型在潜在空间（latent space）中进行自回归（Autoregressive，AR）生成、条件恢复或分离。该范式的关键优势在于将高维连续波形回归问题转化为更结构化的离散令牌（token）预测问题，能够复用语言模型中成熟的架构设计、训练策略和采样方法。然而，若直接照搬图像或语音的现有 tokenizer，往往无法充分适配数字通信信号。与自然语言、图像和语音不同，数字通信信号不是任意自然连续过程，而是由有限字母表符号序列经脉冲成形、载波调制、信道传播、同步误差和接收滤波等物理链路形成的连续复值波形。其波形中通常含有符号率、循环频率、共轭循环频率、循环自相关、循环谱相关和星座约束和等领域内的专有结构。
+
+因此，本文发明一种面向 RF 通信信号的神经编解码与分离方法，使统一编解码器（Codec）能够利用循环周期性统计特征自适应分配量化专家，并为下游信号分离模型提供包含专家编号、基础量化索引和残差量化索引的复合 token 表征。
+
+\subsection{与本发明相关的现有技术一}
+\subsubsection{现有技术一的技术方案}
+
+WaveNet（波形卷积生成网络）类波形监督学习技术通过卷积、扩张卷积或其他序列建模结构学习从混合波形到目标波形的非线性映射。该类方法在训练时，将含干扰 I/Q 波形作为输入，将干净目标 SOI 波形作为监督标签，通过均方误差（Mean Squared Error，MSE）等连续波形损失进行端到端训练；测试时，模型直接输出恢复后的连续 I/Q 波形。
+
+\subsubsection{现有技术一的缺点}
+
+a）该类方法仍在原始 I/Q 波形上进行端到端回归。由于接收波形采样率高、序列长且冗余采样点多，网络需要同时学习符号结构、脉冲成形、载波相位、信道畸变和干扰抑制关系，导致参数量、训练复杂度和推理开销较高，不利于在实际接收机中高效部署。
+
+b）该类方法依赖大量成对训练数据，模型参数容易与训练集中出现过的 SOI 体制和干扰分布绑定。当推理阶段遇到未见结构化干扰时，性能容易下降，且难以仅依靠少量新样本快速适配或实现稳定的零样本（zero-shot）分离。
+
+\subsection{与本发明相关的现有技术二}
+
+\subsubsection{现有技术二的技术方案}
+
+基于循环周期性的频移滤波（Frequency Shift Filter）技术通常利用通信信号的循环平稳性进行分离或增强。该类方法根据目标信号的循环频率、符号率、频移分量、周期相关函数或循环谱特征构造滤波器，通过利用目标信号与干扰信号在循环频率或谱相关结构上的差异，抑制非目标成分并增强目标信号。
+
+\subsubsection{现有技术二的缺点}
+
+a）该类方法依赖循环频率、符号率等先验参数估计；当参数估计不准，或信号体制、干扰类型、信道条件发生变化时，分离性能容易下降。
+
+b）该方法中滤波器组和频移集合需要人工设计，面对 BPSK、QPSK、正交幅度调制（Quadrature Amplitude Modulation，QAM）、正交频分复用（Orthogonal Frequency Division Multiplexing，OFDM）或未知信号组合时，人工选择和参数调节复杂。
+
+\section{本发明技术方案的详细阐述（发明内容）}
+
+\subsection{本发明所要解决的技术问题}
+
+本发明拟解决的核心问题是：在含干扰的 RF 通信信号恢复与分离场景中，如何避免直接对高采样率 I/Q 原始波形进行复杂端到端回归，同时克服传统循环滤波方法依赖人工参数估计和固定滤波结构的局限。
+为此，本发明面向 BPSK、QPSK 等不同调制方式，构建一种循环平稳感知的神经编解码与分离方法，使循环周期性统计能够进入可训练的 Codec 表征过程，从而为下游自回归分离模型提供更易建模的离散表示。
+
+\subsection{本发明提供的完整技术方案}
+
+本发明所提方法的主要流程如图1所示。本发明的实施例包括两个相互配合的处理阶段。第一阶段为 CycleSwitch Codec，其对干净目标通信信号进行神经编解码和离散化，输出包含专家编号、共享基础量化索引和残差量化索引的复合 token。第二阶段是自回归 Transformer（Autoregressive Transformer，AR Transformer）下游分离模型，其冻结前述 CycleSwitch Codec，并在含干扰混合信号条件下预测目标 SOI 的复合 token 序列，再由同一 Codec 的解码侧模块（detokenizer）恢复目标波形。
+
+% 目标 SOI 波形首先转换为同相/正交（In-phase/Quadrature，I/Q）交织序列；CycleSwitch Codec 在 token 级局部片段上提取循环周期性统计特征，并将该特征与编码器潜变量共同输入专家路由；量化器先执行共享有限标量量化（Finite Scalar Quantization，FSQ），再对基础量化残差执行多专家残差 FSQ；编码阶段将专家编号、残差索引和基础索引组合为复合 token。下游阶段中，AR Transformer 以混合信号窗口特征为条件，通过教师强制（teacher forcing）训练，并在测试时自回归生成目标 SOI 的复合 token。
+
+% \begin{figure}[htbp]
+% \centering
+% \includegraphics[width=0.95\textwidth]{\detokenize{02_model_figures/model_architecture.png}}
+% \caption*{模型架构预览}
+% \end{figure}
+
+\subsubsection{CycleSwitch Codec 技术方案}
+
+CycleSwitch Codec 接收长度为 $2L$ 的 I/Q 交织实值序列。对于第 $b$ 条样本，其第 $n$ 个复基带采样点及对应交织位置表示为：
+\begin{equation}
+s_{b,n}=I_{b,n}+jQ_{b,n},\qquad
+x_{b,2n}=I_{b,n},\qquad
+x_{b,2n+1}=Q_{b,n}.
+\tag{1}
+\end{equation}
+其中，$I_{b,n}$ 和 $Q_{b,n}$ 分别为同相分量和正交分量，$j$ 为虚数单位。该交织输入同时进入循环特征提取支路和神经编码支路，两条支路按照相同的 token 数 $T$ 在时间维度上保持对齐。
+
+循环特征提取支路先将复采样序列划分为 $T$ 个等长局部片段：
+\begin{equation}
+T=\frac{2L}{P\cdot 2^{C-1}},\qquad
+S=\frac{L}{T},\qquad
+s_{b,t,q}=s_{b,tS+q}.
+\tag{2}
+\end{equation}
+其中，$P$ 为初始补丁通道数，$C$ 为编码器通道层数，$S$ 为每个 token 对应的复采样点数，$t\in\{0,\ldots,T-1\}$ 为 token 索引，$q\in\{0,\ldots,S-1\}$ 为片段内采样索引。
+
+对于每个局部片段，计算对幅度、相位周期性及延迟相关性进行表征的五维特征：
+\begin{equation}
+\begin{aligned}
+p_{b,t}&=\frac{1}{S}\sum_{q=0}^{S-1}|s_{b,t,q}|^2,
+&m_{b,t}^{(4)}&=\frac{1}{S}\sum_{q=0}^{S-1}|s_{b,t,q}|^4,\\
+\rho_{b,t}^{(2)}&=\frac{\left|\frac{1}{S}\sum_{q=0}^{S-1}s_{b,t,q}^{2}\right|}{p_{b,t}+\epsilon},
+&\rho_{b,t}^{(4)}&=\frac{\left|\frac{1}{S}\sum_{q=0}^{S-1}s_{b,t,q}^{4}\right|}{m_{b,t}^{(4)}+\epsilon},\\
+c_{b,t}^{*}(\Delta)&=\frac{\left|\frac{1}{S-\Delta}\sum_{q=0}^{S-\Delta-1}s_{b,t,q+\Delta}s_{b,t,q}^{*}\right|}{p_{b,t}+\epsilon},
+&c_{b,t}(\Delta)&=\frac{\left|\frac{1}{S-\Delta}\sum_{q=0}^{S-\Delta-1}s_{b,t,q+\Delta}s_{b,t,q}\right|}{p_{b,t}+\epsilon},\\
+f_{b,t}&=\left[\log(p_{b,t}+\epsilon),\rho_{b,t}^{(2)},\rho_{b,t}^{(4)},c_{b,t}^{*}(\Delta),c_{b,t}(\Delta)\right].
+\end{aligned}
+\tag{3}
+\end{equation}
+其中，$p_{b,t}$ 和 $m_{b,t}^{(4)}$ 分别为局部二阶功率和四阶幅度矩，$\rho_{b,t}^{(2)}$ 和 $\rho_{b,t}^{(4)}$ 分别为归一化二阶和四阶相位统计，$c_{b,t}^{*}(\Delta)$ 和 $c_{b,t}(\Delta)$ 分别为共轭和非共轭延迟相关，$\epsilon$ 为防止除零的正数，$\Delta$ 为根据每符号采样点数和局部片段长度裁剪得到的延迟。当局部片段不足以形成正延迟时，两项延迟相关特征置零。
+
+与循环特征支路并行，神经编码支路对同一交织输入进行下采样，并将通道维和 token 维重排，得到与 $f_{b,t}$ 一一对应的 token 级潜变量：
+\begin{equation}
+z=\operatorname{Rearrange}\!\left(E_{\theta}(x)\right),
+\qquad z\in\mathbb{R}^{B\times T\times d}.
+\tag{4}
+\end{equation}
+其中，$E_{\theta}$ 为下采样编码器，$B$ 为批量大小，$d$ 为潜变量维度。
+
+量化过程首先对潜变量执行共享基础有限标量量化（Finite Scalar Quantization，FSQ），随后从基础量化码中取得基础索引，并计算尚未被基础量化表示的残差：
+\begin{equation}
+\begin{aligned}
+\mathrm{base}_{b,t}&=Q_{0}(z_{b,t}),\\
+i^{\mathrm{base}}_{b,t}&=\operatorname{Index}_{0}(\mathrm{base}_{b,t}),\\
+r_{b,t}&=z_{b,t}-\mathrm{base}_{b,t}.
+\end{aligned}
+\tag{5}
+\end{equation}
+其中，$Q_{0}$ 为所有 token 共享的基础 FSQ，$\operatorname{Index}_{0}$ 为基础量化码到基础索引的映射，$r_{b,t}$ 为基础量化残差。
+
+专家路由器将潜变量和同步的循环特征拼接后生成 $K$ 个残差专家的选择概率。确定性编码导出时，选取概率最大的专家：
+\begin{equation}
+\pi_{b,t}=\operatorname{softmax}\!\left(\frac{g_{\phi}([z_{b,t},f_{b,t}])}{\tau_r}\right),
+\qquad
+e_{b,t}=\arg\max_{k\in\{0,\ldots,K-1\}}\pi_{b,t,k}.
+\tag{6}
+\end{equation}
+其中，$g_{\phi}$ 为路由网络，$\tau_r$ 为路由温度，$\pi_{b,t,k}$ 为第 $k$ 个专家的路由概率，$e_{b,t}$ 为确定性编码阶段选中的专家编号。
+
+各残差专家分别对同一残差生成候选量化码。第 $k$ 个专家先执行可学习的输入缩放和平移，再进行残差 FSQ，最后执行输出缩放和平移；同时从候选量化码中取得对应候选索引：
+\begin{equation}
+\begin{aligned}
+u_{b,t,k}&=r_{b,t}\odot\exp(a^{\mathrm{in}}_{k})+b^{\mathrm{in}}_{k},\\
+c_{b,t,k}&=Q_{k}(u_{b,t,k}),\\
+o_{b,t,k}&=c_{b,t,k}\odot\exp(a^{\mathrm{out}}_{k})+b^{\mathrm{out}}_{k},\\
+i^{\mathrm{all}}_{b,t,k}&=\operatorname{Index}_{k}(c_{b,t,k}).
+\end{aligned}
+\tag{7}
+\end{equation}
+其中，$Q_k$ 为第 $k$ 个残差 FSQ，$a^{\mathrm{in}}_{k}$、$b^{\mathrm{in}}_{k}$、$a^{\mathrm{out}}_{k}$ 和 $b^{\mathrm{out}}_{k}$ 为该专家的可学习仿射参数，$\odot$ 为逐元素乘法，$o_{b,t,k}$ 为候选残差量化输出，$i^{\mathrm{all}}_{b,t,k}$ 为候选残差索引。
+
+确定性编码阶段依据专家编号从全部候选索引中选出残差索引。训练前向阶段在启用随机硬路由时可按照 $\pi_{b,t}$ 采样专家，并通过直通权重聚合候选残差输出：
+\begin{equation}
+\begin{aligned}
+i^{\mathrm{res}}_{b,t}&=i^{\mathrm{all}}_{b,t,e_{b,t}},\\
+w_{b,t,k}&=\operatorname{onehot}(\tilde e_{b,t})_k+\pi_{b,t,k}-\operatorname{sg}(\pi_{b,t,k}),\\
+\tilde r_{b,t}&=\sum_{k=0}^{K-1}w_{b,t,k}o_{b,t,k},
+\qquad z^{\mathrm{tr}}_{q,b,t}=\mathrm{base}_{b,t}+\tilde r_{b,t},\\
+\hat{x}^{\mathrm{tr}}&=D_{\theta}\!\left(\operatorname{Rearrange}(z^{\mathrm{tr}}_q)\right).
+\end{aligned}
+\tag{8}
+\end{equation}
+其中，$\tilde e_{b,t}$ 为训练前向阶段采用的硬路由专家编号；启用随机硬路由时从 $\pi_{b,t}$ 采样，否则采用最大概率专家。$\operatorname{sg}$ 表示停止梯度算子，因而前向计算采用硬专家选择，反向传播仍可更新路由器。$D_{\theta}$ 为上采样解码器，$\hat{x}^{\mathrm{tr}}$ 为训练前向阶段的重构波形。
+
+为形成可供下游模型预测的离散表示，确定性编码阶段将专家编号、选中的残差索引和基础索引打包为单一复合 token：
+\begin{equation}
+\mathrm{token}_{b,t}
+=
+\left(e_{b,t}V_{\mathrm{res}}+i^{\mathrm{res}}_{b,t}\right)V_{\mathrm{base}}
++i^{\mathrm{base}}_{b,t}.
+\tag{9}
+\end{equation}
+其中，$V_{\mathrm{base}}$ 和 $V_{\mathrm{res}}$ 分别为基础 FSQ 和残差 FSQ 的词表大小。复合词表大小为 $K V_{\mathrm{res}}V_{\mathrm{base}}$，并作为下游 AR Transformer 的输出类别数。
+
+解码过程沿复合 token 的打包路径逆向恢复索引。首先通过取余和向下整除依次解析基础索引、中间整数、残差索引及专家编号：
+\begin{equation}
+\begin{aligned}
+i^{\mathrm{base}}_{b,t}&=\mathrm{token}_{b,t}\bmod V_{\mathrm{base}},\\
+h_{b,t}&=\left\lfloor\frac{\mathrm{token}_{b,t}}{V_{\mathrm{base}}}\right\rfloor,\\
+i^{\mathrm{res}}_{b,t}&=h_{b,t}\bmod V_{\mathrm{res}},\\
+e_{b,t}&=\left\lfloor\frac{h_{b,t}}{V_{\mathrm{res}}}\right\rfloor.
+\end{aligned}
+\tag{10}
+\end{equation}
+其中，$h_{b,t}$ 为解析过程中的中间整数，$\bmod$ 为取余运算。
+
+随后，基础索引经共享基础 FSQ 反量化得到基础量化码；残差索引先由各残差 FSQ 反量化，再按照解析得到的专家编号选取相应专家输出。两部分相加形成 token 级量化潜变量，经维度重排后送入上采样解码器恢复 I/Q 交织波形：
+\begin{equation}
+\begin{aligned}
+\mathrm{base}_{b,t}&=Q_0^{-1}(i^{\mathrm{base}}_{b,t}),\\
+\tilde r^{\mathrm{dec}}_{b,t}&=\sum_{k=0}^{K-1}\operatorname{onehot}(e_{b,t})_k
+\left(Q_k^{-1}(i^{\mathrm{res}}_{b,t})\odot\exp(a^{\mathrm{out}}_k)+b^{\mathrm{out}}_k\right),\\
+z^{\mathrm{dec}}_{q,b,t}&=\mathrm{base}_{b,t}+\tilde r^{\mathrm{dec}}_{b,t},\\
+\hat{x}^{\mathrm{dec}}&=D_{\theta}\!\left(\operatorname{Rearrange}(z^{\mathrm{dec}}_q)\right).
+\end{aligned}
+\tag{11}
+\end{equation}
+其中，$Q_0^{-1}$ 和 $Q_k^{-1}$ 分别表示基础 FSQ 和第 $k$ 个残差 FSQ 的索引到量化码映射，$\operatorname{Rearrange}$ 将 $B\times T\times d$ 的 token 级潜变量重排为上采样解码器所需的 $B\times d\times T$ 排列，$\hat{x}^{\mathrm{dec}}$ 为由复合 token 解码得到的波形。
+
+Codec 训练采用波形重构损失和辅助损失。辅助损失约束重构信号保持输入信号的循环特征，并促使各专家的平均使用概率保持均衡，避免路由概率过度集中：
+\begin{equation}
+\begin{aligned}
+\mathcal{L}_{\mathrm{rec}}
+&=\frac{1}{2LB}\sum_{b=1}^{B}\sum_{m=0}^{2L-1}
+\left(\hat{x}^{\mathrm{tr}}_{b,m}-x_{b,m}\right)^2,\\
+\mathcal{L}_{\mathrm{cycle}}
+&=\frac{1}{5BT}\sum_{b,t,h}
+\left|F(\hat{x}^{\mathrm{tr}})_{b,t,h}-\operatorname{sg}(F(x)_{b,t,h})\right|,\\
+\bar{\pi}_k&=\frac{1}{BT}\sum_{b,t}\pi_{b,t,k},
+\qquad u_k=\frac{1}{K},\\
+\mathcal{L}_{\mathrm{balance}}
+&=\frac{1}{K}D_{\mathrm{KL}}(u\Vert\bar{\pi})
+=\frac{1}{K}\sum_{k=0}^{K-1}u_k\log\frac{u_k}{\bar{\pi}_k+\epsilon},\\
+\mathcal{H}_{\mathrm{router}}
+&=-\frac{1}{BT}\sum_{b,t,k}\pi_{b,t,k}\log(\pi_{b,t,k}+\epsilon),\\
+\mathcal{L}_{\mathrm{aux}}
+&=\lambda_{\mathrm{cycle}}\mathcal{L}_{\mathrm{cycle}}
++\lambda_{\mathrm{balance}}\mathcal{L}_{\mathrm{balance}}
+-\lambda_{\mathrm{entropy}}\mathcal{H}_{\mathrm{router}}.
+\end{aligned}
+\tag{12}
+\end{equation}
+其中，$F$ 表示公式（2）和公式（3）定义的循环特征提取过程，$h$ 为五维特征索引，$\bar{\pi}$ 为在批量维和 token 维上的平均路由概率，$u$ 为均匀专家分布。循环特征目标通过停止梯度处理；专家均衡项按照批均值方式计算，其方向为 $D_{\mathrm{KL}}(u\Vert\bar{\pi})$；负路由熵项用于避免路由概率过度集中。
+
+第一阶段 Codec 的总训练损失为：
+\begin{equation}
+\mathcal{L}_{\mathrm{Codec}}
+=\mathcal{L}_{\mathrm{rec}}+w_q\mathcal{L}_{\mathrm{aux}}.
+\tag{13}
+\end{equation}
+其中，$w_q$ 为辅助损失权重。模型验证阶段仅以波形重构损失作为验证指标。
+
+综上，CycleSwitch Codec 的训练过程与训练完成后的确定性编解码过程总结于算法 1。训练阶段直接通过连续量化潜变量重构输入波形并更新模型参数，不执行复合 token 的打包与解析；模型训练完成后，确定性编码过程才生成复合 token，并由确定性解码过程恢复波形。
+
+\begin{algorithm}[H]
+\caption{CycleSwitch Codec 训练及确定性编解码方法}
+\label{alg:cycleswitch_codec}
+\begin{algorithmic}[1]
+\State \textbf{输入：}训练集 $\mathcal{D}_{\mathrm{tr}}$，待编解码 I/Q 交织波形 $x^{\mathrm{enc}}$，训练轮数 $N_{\mathrm{epoch}}$，CycleSwitch Codec，损失权重。
+\State \textbf{输出：}训练完成的 Codec 参数 $\Theta^{*}$，复合 token 序列 $\mathrm{token}\in\mathbb{Z}^{B\times T}$，解码波形 $\hat{x}^{\mathrm{dec}}\in\mathbb{R}^{B\times 2L}$。
+\State \textbf{初始化阶段：}初始化 Codec 参数 $\Theta$、Adam 优化器 $\mathcal{A}$ 及可选指数移动平均参数 $\bar{\Theta}$；依据公式（2）确定 $T$ 和 $S$。
+\State \textbf{Codec 训练阶段：}
+\For{$i=0$ \textbf{to} $N_{\mathrm{epoch}}-1$}
+    \For{训练批次 $x^{(i,j)}\in\mathbb{R}^{B_j\times 2L}$ 取自 $\mathcal{D}_{\mathrm{tr}}$}
+        \State 清空 $\mathcal{A}$ 中的梯度；通过公式（2）至公式（4）计算 $f\in\mathbb{R}^{B_j\times T\times 5}$ 和 $z\in\mathbb{R}^{B_j\times T\times d}$。
+        \State 通过公式（5）至公式（8）完成基础量化、路由和残差专家量化，得到重构波形 $\hat{x}^{\mathrm{tr}}\in\mathbb{R}^{B_j\times 2L}$。
+        \State 通过公式（12）至公式（13）计算总训练损失 $\mathcal{L}_{\mathrm{Codec}}$。
+        \State 对 $\mathcal{L}_{\mathrm{Codec}}$ 反向传播并使用 $\mathcal{A}$ 更新 $\Theta$；若启用指数移动平均，则同步更新 $\bar{\Theta}$。
+    \EndFor
+\EndFor
+\State \textbf{确定性编码与解码阶段：}训练结束后令 $\Theta^{*}\gets\bar{\Theta}$；未启用指数移动平均时，令 $\Theta^{*}\gets\Theta$。
+\State 通过公式（2）至公式（7）由 $x^{\mathrm{enc}}$ 计算 $f\in\mathbb{R}^{B\times T\times 5}$、$z\in\mathbb{R}^{B\times T\times d}$、基础索引、最大概率专家编号及全部候选残差索引。
+\State 通过公式（8）至公式（9）选取残差索引，并打包得到 $\mathrm{token}\in\mathbb{Z}^{B\times T}$。
+\State 通过公式（10）至公式（11）解析 $\mathrm{token}$，经反量化、潜变量重组、维度重排和上采样解码得到 $\hat{x}^{\mathrm{dec}}\in\mathbb{R}^{B\times 2L}$；返回 $\Theta^{*}$、$\mathrm{token}$ 和 $\hat{x}^{\mathrm{dec}}$。
+\end{algorithmic}
+\end{algorithm}
+
+
+\subsubsection{AR Transformer 下游信号分离技术方案}
+
+下游分离阶段冻结已训练的 CycleSwitch Codec。训练样本中的混合信号与监督目标满足：
+\begin{equation}
+\mathrm{mixture}_{b}=\mathrm{SOI}_{b}+\mathrm{interference}_{b},\quad \mathrm{target}_{b}=\mathrm{SOI}_{b}.
+\tag{14}
+\end{equation}
+其中，$\mathrm{mixture}_{b}$ 为含干扰混合信号，$\mathrm{SOI}_{b}$ 为目标感兴趣信号，$\mathrm{interference}_{b}$ 为干扰信号，$\mathrm{target}_{b}$ 为干净目标波形。
+冻结 Codec 中的 tokenizer 只对干净目标波形生成监督 token：
+\begin{equation}
+y_b=\operatorname{Encode}_{CS}(\mathrm{target}_{b}).
+\tag{15}
+\end{equation}
+其中，$\operatorname{Encode}_{CS}$ 表示冻结 CycleSwitch Codec 中 tokenizer 的处理过程，$y_b=(y_{b,0},\ldots,y_{b,T-1})$ 为目标复合 token 序列。
+
+训练时采用 teacher forcing，将目标 token 右移并在首位填入起始标记：
+\begin{equation}
+y^{in}_{b,0}=\mathrm{start\_token},\quad y^{in}_{b,t}=y_{b,t-1}\quad (t=1,\ldots,T-1).
+\tag{16}
+\end{equation}
+其中，$y^{in}_{b}$ 为 teacher forcing 输入 token 序列，$\mathrm{start\_token}$ 为起始 token，$y_{b,t-1}$ 为上一位置的真实目标 token。
+
+AR Transformer 在混合信号条件特征和 teacher forcing 输入 token 条件下预测每个位置的复合 token 类别：
+\begin{equation}
+\mathrm{logits}_{b}=\operatorname{Transformer}(y^{in}_{b},\mathrm{cond}_{b}).
+\tag{17}
+\end{equation}
+其中，$\operatorname{Transformer}$ 表示下游 AR Transformer，$\mathrm{cond}_{b}$ 为由混合信号经窗口化与上下文拼接得到的条件特征，$\mathrm{logits}_{b}$ 为输出分数，其最后一维大小为 $V_{total}$。
+
+测试阶段不使用真实历史 token，而是自回归生成完整 token 序列并解码为目标波形：
+\begin{equation}
+\hat{y}_{b}=\operatorname{Transformer.generate}(\mathrm{cond}_{b}),\quad \hat{x}^{SOI}_{b}=\operatorname{Decode}_{CS}(\hat{y}_{b}).
+\tag{18}
+\end{equation}
+其中，$\hat{y}_{b}$ 为自回归生成的 token 序列，$\operatorname{Decode}_{CS}$ 表示冻结 CycleSwitch Codec 中 detokenizer 的处理过程，$\hat{x}^{SOI}_{b}$ 为恢复的目标 SOI 波形。
+
+下游训练损失为按批量和 token 位置求平均的 token 交叉熵：
+\begin{equation}
+\mathcal{L}_{AR}=-\frac{1}{BT}\sum_{b=1}^{B}\sum_{t=0}^{T-1}
+\log\frac{\exp(\mathrm{logits}_{b,t,y_{b,t}})}{\sum_{v=0}^{V_{total}-1}\exp(\mathrm{logits}_{b,t,v})}.
+\tag{19}
+\end{equation}
+其中，$\mathcal{L}_{AR}$ 为第二阶段 AR Transformer 训练损失，$\mathrm{logits}_{b,t,v}$ 为第 $b$ 条样本第 $t$ 个位置对词表类别 $v$ 的预测分数，$y_{b,t}$ 为对应真实目标 token。
+
+\begin{algorithm}[H]
+\caption{冻结 Codec 的 AR Transformer 分离}
+\begin{algorithmic}[1]
+\State \textbf{输入：}混合信号 $\mathrm{mixture}$，训练阶段目标波形 $\mathrm{target}$，冻结的 $\operatorname{Encode}_{CS}$ 与 $\operatorname{Decode}_{CS}$，AR Transformer。
+\State \textbf{输出：}恢复目标波形 $\hat{x}^{SOI}$，训练损失 $\mathcal{L}_{AR}$，基础评价指标均方误差 $\operatorname{MSE}$、误码率 $\operatorname{BER}$，以及结果展示口径 $\mathrm{MSE(db)}$、$\mathrm{BER(log10)}$。
+\State \textbf{初始化：}冻结 CycleSwitch Codec 参数；由混合信号构造条件特征 $\mathrm{cond}$；设置起始 token 和教师强制输入。
+\State \textbf{算法过程：}
+\State $y\gets\operatorname{Encode}_{CS}(\mathrm{target})$，对应公式（15）。
+\State $\mathrm{cond}\gets\operatorname{WindowContext}(\mathrm{mixture})$。
+\State $y^{in}\gets\operatorname{TeacherForcingShift}(y,\mathrm{start\_token})$，对应公式（16）。
+\State $\mathrm{logits}\gets\operatorname{Transformer}(y^{in},\mathrm{cond})$，对应公式（17）。
+\State $\mathcal{L}_{AR}\gets\operatorname{TokenCrossEntropy}(\mathrm{logits},y)$，对应公式（19）。
+\State $\hat{x}^{SOI}\gets\operatorname{Decode}_{CS}(\operatorname{Transformer.generate}(\mathrm{cond}))$，对应公式（18）。
+\State $\operatorname{MSE}\gets\operatorname{MetricMSE}(\hat{x}^{SOI},x^{SOI})$。
+\State $\operatorname{BER}\gets\operatorname{MetricBER}(\hat{x}^{SOI},x^{SOI})$。
+\State 其中，目标 token 生成、teacher forcing、AR 预测、解码恢复、训练损失和基础指标定义参见公式（15）至公式（21）。
+\State \Return $\hat{x}^{SOI}$
+\end{algorithmic}
+\end{algorithm}
+
+测试指标包括均方误差（Mean Squared Error，MSE）和误码率（Bit Error Rate，BER）。$\operatorname{MSE}$ 表达式如下：
+\begin{equation}
+\operatorname{MSE}=\frac{1}{B\cdot2L}\sum_{b=1}^{B}\sum_{m=0}^{2L-1}(\hat{x}^{SOI}_{b,m}-x^{SOI}_{b,m})^2.
+\tag{20}
+\end{equation}
+其中，$\hat{x}^{SOI}_{b,m}$ 为恢复信号在 I/Q 交织位置 $m$ 的取值，$x^{SOI}_{b,m}$ 为目标 SOI 对应取值。$\operatorname{BER}$由 BPSK/QPSK 解调后的比特与目标比特比较得到：
+\begin{equation}
+\operatorname{BER}=\frac{1}{N_{bit}}\sum_{i=1}^{N_{bit}}\mathbf{1}[\hat{c}_{i}\ne c_i].
+\tag{21}
+\end{equation}
+其中，$N_{bit}$ 为参与统计的比特总数，$\hat{c}_{i}$ 为恢复信号解调得到的第 $i$ 个比特，$c_i$ 为目标信号对应的第 $i$ 个比特，$\mathbf{1}[\cdot]$ 为指示函数。
+为便于比较不同方法在误差量级上的差异，本文在结果表格中分别采用 $10\log_{10}(\mathrm{MSE})$ 和 $\log_{10}(\mathrm{BER})$ 对二者进行对数尺度展示，并分别记为 MSE (dB) 和 BER (log10)。在 MSE 与 BER 均小于 $1$ 的常见测试区间内，对数展示值越接近 $0$，表示对应的误差或误码率越大；对数展示值越小，即负值绝对值越大，表示对应的误差或误码率越低，模型性能越好。
+
+\subsection{实施参数、实验设计与验证结果}
+
+本节按照数据集、模型、测试协议、评价指标和结果的顺序说明实验设置。该组织方式参照射频信号分离论文中常用的实验表述方式，但数值仅采用本项目本地脚本导出的结果。
+
+\subsubsection{模型和参数选择}
+
+本实施例中，CycleSwitch Codec 输入复基带信号长度为 2560，I/Q 交织长度为 5120，token 数为 160，补丁通道数为 8，编码器通道为 128、256、256，潜变量维度为 3，基础 FSQ 量化级别（levels）为 6、4、3，残差 FSQ levels 为 3、3、3，专家数为 2，每符号采样点为 16。按复合词表关系 $V_{total}=K\cdot V_{residual}\cdot V_{base}$ 可得 $V_{base}=72$、$V_{residual}=27$、$V_{total}=3888$。
+
+下游 AR Transformer 使用冻结的 CycleSwitch Codec，编码器/解码器（encoder/decoder）层数为 14/14，嵌入（embedding）维度为 768，注意力头数（attention heads）为 12，最大 token 长度为 160，输出词表大小为 3888。本发明模型采用验证损失最优的模型参数；WaveNet 基线采用末次模型参数，以固定口径进行比较。
+
+\subsubsection{数据集和测试协议}
+
+训练目标信号为 BPSK 与 QPSK 混合 SOI，干扰源包括 cs2、cs3、cs5g1 和 emi。同源测试中，模型训练干扰源与测试干扰源相同。测试集对 BPSK 和 QPSK 分别构造逐 SINR 子集，每个子集覆盖 -30 dB 至 0 dB 的 11 个信号干扰噪声比（Signal-to-Interference-plus-Noise Ratio，SINR）点，步长为 3 dB。
+
+\begin{table}[H]
+\centering
+\small
+\caption{实验设置}
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+项目 & 内容 \\
+\midrule
+SOI 数据 & BPSK 与 QPSK 混合目标信号 \\
+干扰源 & cs2、cs3、cs5g1、emi \\
+同源测试 & 训练干扰源与测试干扰源相同 \\
+测试调制 & BPSK、QPSK 分开测试 \\
+测试 SINR & -30、-27、-24、-21、-18、-15、-12、-9、-6、-3、0 dB \\
+评价指标 & MSE(db)、BER(log10) \\
+\bottomrule
+\end{tabularx}
+\normalsize
+\end{table}
+
+\subsubsection{评价指标和汇总口径}
+
+MSE 和 BER 分别按公式（20）和公式（21）计算，正文结果表仅显示 MSE(db) 和 BER(log10)，不显示线性 BER。为概括模型在完整测试范围内的总体表现，针对每一干扰源，将 BPSK 与 QPSK 两类测试调制下 11 个 SINR 点的 MSE(db) 和 BER(log10) 分别进行等权算术平均，即每个平均值由 22 个对数尺度结果计算得到。完整逐 SINR 结果见附录 A。
+
+\subsubsection{同源测试全 SINR 平均结果}
+
+表中 CycleSwitch+AR 表示本发明实施例模型，WaveNet 表示波形监督学习基线。对数展示值越低，表示对应的误差或误码率越低。
+
+\begin{table}[H]
+\centering
+\small
+\caption{同源测试全 SINR 平均结果}
+\begin{tabular}{l*{4}{r}}
+\toprule
+干扰源 & \multicolumn{2}{c}{CycleSwitch+AR} & \multicolumn{2}{c}{WaveNet} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & MSE(db) & BER(log10) & MSE(db) & BER(log10) \\
+\midrule
+cs2 & -22.992731 & -2.999850 & -20.365670 & -2.802403 \\
+cs3 & -14.542820 & -1.924681 & -7.410043 & -0.906562 \\
+cs5g1 & -8.723788 & -1.188478 & -8.241956 & -0.991540 \\
+emi & -33.051869 & -3.584551 & -17.281406 & -2.127376 \\
+\bottomrule
+\end{tabular}
+\normalsize
+\end{table}
+
+由表中结果可知，在 cs2、cs3、cs5g1 和 emi 四类同源干扰测试中，CycleSwitch+AR 的平均 MSE(db) 和平均 BER(log10) 均低于 WaveNet。该结果表明，本发明通过循环周期性特征引导的专家路由、共享基础量化和残差专家量化构造复合 token，并由 AR Transformer 预测目标 token 的技术方案，能够在所测试干扰源和 SINR 范围内降低波形恢复误差与解调误码率。各调制方式的逐 SINR 结果均列于附录 A，其中包括 emi-QPSK 的完整测试结果。
+
+\section{针对2中的技术方案，是否还有别的替代方案同样能完成发明目的}
+
+有。以下替代方案均作为可选实施方式，不表示当前实验实施例已经全部采用。
+
+a）专家数量可根据目标调制类型数量和模型容量进行调整；当前实施例采用 2 个专家。
+
+b）循环周期性特征可在当前 5 维特征基础上扩展为循环谱峰值、循环自相关矩阵或高阶累积量等特征，但应在实施时同步调整路由网络输入维度。
+
+c）在保持复合 token 结构的前提下，基础量化器和残差量化器可替换为其他离散量化模块；当前实施例采用 FSQ。
+
+d）下游序列模型可替换为其他能够预测离散 token 序列的条件生成模型；当前实施例采用 AR Transformer。
+
+e）训练目标可在当前 MSE、循环特征保持、专家均衡和熵约束基础上增加其他可微分约束；新增约束应以实现代码和实验结果为依据。
+
+\section{本发明的技术关键点和欲保护点是什么}
+
+本发明的技术关键点及欲保护范围集中于一种基于循环平稳特征和复合离散 token 的无线通信信号编解码及分离技术链条：在神经 Codec 中针对 token 对应的局部 I/Q 片段提取平均功率、二阶与四阶相位结构、共轭延迟相关及非共轭延迟相关等循环平稳统计特征，并将其与编码潜变量共同用于专家路由；通过共享基础量化器表征跨调制方式的共性波形结构，再依据路由结果选择残差量化专家，以形成循环特征引导的共享基础量化与多专家残差量化组合机制；将专家编号、基础量化索引和残差量化索引构造为可逆解析的单一复合 token，以支持离散表征的存储、预测和解码恢复；在下游信号分离阶段冻结已训练的 CycleSwitch Codec，由自回归 Transformer 根据含干扰混合信号预测干净目标信号的复合 token 序列，并经所述 Codec 的解码模块恢复目标信号。
+
+\clearpage
+\appendix
+\section{同源测试逐 SINR 结果}
+
+本附录列出正文同源测试全 SINR 平均结果所依据的完整逐 SINR 数据。各表分别给出 BPSK 和 QPSK 测试结果，其中包括 emi 干扰源下的 QPSK 完整测试结果；所有数值保持与原始实验结果一致。
+
+\begin{table}[H]
+\centering
+\caption{cs2-BPSK 同源测试结果}
+\small
+\begin{tabular}{r*{4}{r}}
+\toprule
+SINR(dB) & \multicolumn{2}{c}{CycleSwitch+AR} & \multicolumn{2}{c}{WaveNet} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & MSE(db) & BER(log10) & MSE(db) & BER(log10) \\
+\midrule
+-30 & -4.463735 & -0.751456 & -5.618979 & -0.717667 \\
+-27 & -7.335618 & -1.046669 & -8.107892 & -0.991882 \\
+-24 & -11.666938 & -1.482066 & -11.865486 & -1.392511 \\
+-21 & -17.708751 & -2.129515 & -17.263880 & -1.946125 \\
+-18 & -22.917941 & -2.645095 & -20.924309 & -2.320584 \\
+-15 & -26.676902 & -3.298307 & -25.958941 & -2.900367 \\
+-12 & -29.591214 & -5.000000 & -29.870462 & -3.900367 \\
+-9 & -26.524920 & -3.122216 & -28.615064 & -3.423246 \\
+-6 & -31.943693 & -5.000000 & -31.752954 & -5.000000 \\
+-3 & -38.248147 & -5.000000 & -31.787539 & -5.000000 \\
+0 & -37.587050 & -5.000000 & -31.770801 & -5.000000 \\
+\bottomrule
+\end{tabular}
+\normalsize
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{cs2-QPSK 同源测试结果}
+\small
+\begin{tabular}{r*{4}{r}}
+\toprule
+SINR(dB) & \multicolumn{2}{c}{CycleSwitch+AR} & \multicolumn{2}{c}{WaveNet} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & MSE(db) & BER(log10) & MSE(db) & BER(log10) \\
+\midrule
+-30 & -2.865055 & -0.587767 & -4.387568 & -0.581574 \\
+-27 & -4.600576 & -0.759074 & -5.725273 & -0.732607 \\
+-24 & -7.186253 & -1.021845 & -8.020854 & -0.980766 \\
+-21 & -11.314493 & -1.441729 & -11.427213 & -1.341659 \\
+-18 & -17.650955 & -2.077546 & -16.260165 & -1.847289 \\
+-15 & -22.503597 & -2.578148 & -20.096082 & -2.303770 \\
+-12 & -26.588224 & -3.055269 & -23.884217 & -2.770033 \\
+-9 & -35.560801 & -5.000000 & -27.400126 & -3.502427 \\
+-6 & -39.875070 & -5.000000 & -29.060454 & -5.000000 \\
+-3 & -42.121512 & -5.000000 & -29.151089 & -5.000000 \\
+0 & -40.908636 & -5.000000 & -29.095392 & -5.000000 \\
+\bottomrule
+\end{tabular}
+\normalsize
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{cs3-BPSK 同源测试结果}
+\small
+\begin{tabular}{r*{4}{r}}
+\toprule
+SINR(dB) & \multicolumn{2}{c}{CycleSwitch+AR} & \multicolumn{2}{c}{WaveNet} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & MSE(db) & BER(log10) & MSE(db) & BER(log10) \\
+\midrule
+-30 & -1.825184 & -0.489084 & -3.060529 & -0.342019 \\
+-27 & -2.930193 & -0.592657 & -3.103149 & -0.360664 \\
+-24 & -4.614104 & -0.768428 & -3.201353 & -0.383700 \\
+-21 & -7.186521 & -1.035263 & -3.387615 & -0.423825 \\
+-18 & -11.207155 & -1.447049 & -3.596805 & -0.471746 \\
+-15 & -14.133744 & -1.754239 & -4.315384 & -0.581053 \\
+-12 & -19.403093 & -2.356299 & -5.594921 & -0.719095 \\
+-9 & -22.850183 & -2.724276 & -8.179550 & -0.979722 \\
+-6 & -30.273182 & -3.599337 & -12.169686 & -1.402057 \\
+-3 & -32.478718 & -3.900367 & -19.411872 & -2.167973 \\
+0 & -36.256993 & -5.000000 & -28.267508 & -3.900367 \\
+\bottomrule
+\end{tabular}
+\normalsize
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{cs3-QPSK 同源测试结果}
+\small
+\begin{tabular}{r*{4}{r}}
+\toprule
+SINR(dB) & \multicolumn{2}{c}{CycleSwitch+AR} & \multicolumn{2}{c}{WaveNet} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & MSE(db) & BER(log10) & MSE(db) & BER(log10) \\
+\midrule
+-30 & -1.204924 & -0.412522 & -3.036493 & -0.335997 \\
+-27 & -1.858157 & -0.477121 & -3.044105 & -0.340700 \\
+-24 & -2.986304 & -0.599337 & -3.105405 & -0.359162 \\
+-21 & -4.202303 & -0.726016 & -3.153021 & -0.383832 \\
+-18 & -6.644022 & -0.972740 & -3.402330 & -0.429589 \\
+-15 & -9.321237 & -1.250546 & -3.880797 & -0.504604 \\
+-12 & -12.123999 & -1.531151 & -4.518794 & -0.585447 \\
+-9 & -16.637827 & -2.013876 & -5.735738 & -0.725581 \\
+-6 & -21.053422 & -2.445522 & -8.120472 & -0.989209 \\
+-3 & -27.472580 & -3.247155 & -12.208042 & -1.421080 \\
+0 & -33.278198 & -5.000000 & -18.527369 & -2.136939 \\
+\bottomrule
+\end{tabular}
+\normalsize
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{cs5g1-BPSK 同源测试结果}
+\small
+\begin{tabular}{r*{4}{r}}
+\toprule
+SINR(dB) & \multicolumn{2}{c}{CycleSwitch+AR} & \multicolumn{2}{c}{WaveNet} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & MSE(db) & BER(log10) & MSE(db) & BER(log10) \\
+\midrule
+-30 & -2.751660 & -0.585657 & -4.730753 & -0.535816 \\
+-27 & -3.736039 & -0.686849 & -5.373624 & -0.643169 \\
+-24 & -4.439602 & -0.758917 & -5.447206 & -0.672737 \\
+-21 & -4.720906 & -0.793157 & -5.952262 & -0.743818 \\
+-18 & -5.387008 & -0.855044 & -6.438970 & -0.774236 \\
+-15 & -7.646206 & -1.069778 & -7.203026 & -0.896907 \\
+-12 & -10.438449 & -1.358788 & -8.166133 & -1.011626 \\
+-9 & -13.983255 & -1.727181 & -10.632600 & -1.287583 \\
+-6 & -23.922474 & -2.754239 & -14.589205 & -1.696247 \\
+-3 & -28.156710 & -3.201397 & -20.562603 & -2.485394 \\
+0 & -29.940058 & -3.298307 & -24.313572 & -2.786424 \\
+\bottomrule
+\end{tabular}
+\normalsize
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{cs5g1-QPSK 同源测试结果}
+\small
+\begin{tabular}{r*{4}{r}}
+\toprule
+SINR(dB) & \multicolumn{2}{c}{CycleSwitch+AR} & \multicolumn{2}{c}{WaveNet} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & MSE(db) & BER(log10) & MSE(db) & BER(log10) \\
+\midrule
+-30 & -2.015398 & -0.499398 & -4.076114 & -0.485895 \\
+-27 & -1.116242 & -0.416281 & -3.662095 & -0.437445 \\
+-24 & -2.887198 & -0.599446 & -5.195571 & -0.620814 \\
+-21 & -2.676190 & -0.582826 & -4.670644 & -0.574339 \\
+-18 & -3.400094 & -0.649094 & -5.073145 & -0.635667 \\
+-15 & -3.557008 & -0.669791 & -5.028227 & -0.644733 \\
+-12 & -3.803483 & -0.688846 & -5.161730 & -0.673510 \\
+-9 & -5.362458 & -0.840804 & -6.437989 & -0.814185 \\
+-6 & -6.190595 & -0.923559 & -7.564282 & -0.924706 \\
+-3 & -8.919974 & -1.197937 & -9.112650 & -1.095887 \\
+0 & -16.872324 & -1.989210 & -11.930627 & -1.372737 \\
+\bottomrule
+\end{tabular}
+\normalsize
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{emi-BPSK 同源测试结果}
+\small
+\begin{tabular}{r*{4}{r}}
+\toprule
+SINR(dB) & \multicolumn{2}{c}{CycleSwitch+AR} & \multicolumn{2}{c}{WaveNet} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & MSE(db) & BER(log10) & MSE(db) & BER(log10) \\
+\midrule
+-30 & -13.028050 & -1.610333 & -9.535004 & -1.164768 \\
+-27 & -15.569983 & -1.866943 & -11.485428 & -1.358788 \\
+-24 & -20.392409 & -2.356299 & -14.395082 & -1.672480 \\
+-21 & -32.302050 & -3.900367 & -18.097167 & -2.136939 \\
+-18 & -30.924093 & -3.423246 & -18.474160 & -2.152179 \\
+-15 & -35.185102 & -3.900367 & -21.873710 & -2.696247 \\
+-12 & -49.955145 & -5.000000 & -25.553795 & -2.997277 \\
+-9 & -50.696740 & -5.000000 & -27.347881 & -3.423246 \\
+-6 & -51.022871 & -5.000000 & -29.221512 & -5.000000 \\
+-3 & -51.034876 & -5.000000 & -27.290839 & -3.423246 \\
+0 & -50.578268 & -5.000000 & -24.253675 & -3.122216 \\
+\bottomrule
+\end{tabular}
+\normalsize
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{emi-QPSK 同源测试结果}
+\small
+\begin{tabular}{r*{4}{r}}
+\toprule
+SINR(dB) & \multicolumn{2}{c}{CycleSwitch+AR} & \multicolumn{2}{c}{WaveNet} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & MSE(db) & BER(log10) & MSE(db) & BER(log10) \\
+\midrule
+-30 & -9.235030 & -1.224589 & -7.093933 & -0.885007 \\
+-27 & -12.231762 & -1.527455 & -8.378175 & -1.006883 \\
+-24 & -15.726299 & -1.881251 & -9.782070 & -1.141834 \\
+-21 & -20.990564 & -2.409005 & -11.914049 & -1.397940 \\
+-18 & -23.149667 & -2.633195 & -14.489620 & -1.712846 \\
+-15 & -36.696113 & -4.201397 & -14.711269 & -1.681569 \\
+-12 & -37.430729 & -4.201397 & -16.992789 & -1.955885 \\
+-9 & -42.575161 & -5.000000 & -14.575145 & -1.615936 \\
+-6 & -33.877277 & -3.724276 & -19.296916 & -2.242356 \\
+-3 & -47.274778 & -5.000000 & -18.323718 & -2.101027 \\
+0 & -47.264140 & -5.000000 & -17.104987 & -1.913595 \\
+\bottomrule
+\end{tabular}
+\normalsize
+\end{table}
+
+\end{document}
