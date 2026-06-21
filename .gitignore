@@ -54,3 +54,6 @@ flash-attention/
 # Public upload risk files
 # paper/*.pdf
 # CODEX_HANDOFF*.md
+.agents/
+.aris/
+docs/

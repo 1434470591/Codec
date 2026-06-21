@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rename Codex skill display names by source prefix.
+"""Rename Codex skill display names by verified open-source provenance.
 
 This script only edits the YAML frontmatter ``name`` field in SKILL.md files.
 It does not rename skill directories, ARIS symlinks, manifests, or resources.
@@ -28,6 +28,33 @@ VALID_NAME = re.compile(r"^[a-z0-9-]+$")
 FRONTMATTER_RE = re.compile(r"\A---\r?\n(?P<body>.*?\r?\n)---\r?\n", re.DOTALL)
 NAME_LINE_RE = re.compile(r"(?m)^(?P<indent>\s*)name:\s*(?P<value>.+?)\s*$")
 
+BEST_SKILLS_REPO = "xstongxue/best-skills"
+BEST_SKILLS_URL = "https://github.com/xstongxue/best-skills/tree/main/skills"
+PATENT_DISCLOSURE_REPO = "handsomestWei/patent-disclosure-skill"
+PATENT_DISCLOSURE_URL = "https://github.com/handsomestWei/patent-disclosure-skill"
+ARIS_REPO = "wanshuiyin/Auto-claude-code-research-in-sleep"
+ARIS_URL = "https://github.com/wanshuiyin/auto-claude-code-research-in-sleep"
+GITHUB_PLUGIN_REPO = "openai-curated/github-plugin"
+SYSTEM_REPO = "openai-codex-system-skills"
+
+BEST_SKILLS_DIRS = {
+    "codegen-diagram",
+    "codegen-doc",
+    "dev-workflow",
+    "drawio-diagram",
+    "excalidraw-diagram",
+    "frontend-design",
+    "md-report-summary",
+    "paper-write",
+    "patent-write",
+    "pptgen-drawio",
+    "skill-create",
+    "skill-prompt-convert",
+    "wechat-article-writer",
+}
+
+MANAGED_PREFIXES = ("local", "best-skills", "aris", "system", "github")
+
 
 @dataclass(frozen=True)
 class SkillEntry:
@@ -35,6 +62,9 @@ class SkillEntry:
     prefix: str
     physical_path: Path
     skill_md: Path
+    source_repo: str = ""
+    evidence_url: str = ""
+    fixed_name: str | None = None
     symlink_path: Path | None = None
 
 
@@ -58,19 +88,27 @@ def quote_yaml_scalar(value: str) -> str:
     return value
 
 
-def strip_current_source_prefix(name: str, prefix: str) -> str:
-    """Remove only this source's previous prefix.
-
-    Do not strip every known source prefix: names such as ``system-profile`` are
-    valid upstream skill names and must become ``aris-system-profile`` when they
-    come from ARIS, not ``aris-profile``.
-    """
-
+def strip_current_source_prefix(name: str, prefixes: tuple[str, ...]) -> str:
+    """Remove prior display prefixes managed by this script."""
     result = name.strip()
-    marker = f"{prefix}-"
-    while result.startswith(marker):
-        result = result[len(marker) :]
+    changed = True
+    while changed:
+        changed = False
+        for prefix in prefixes:
+            marker = f"{prefix}-"
+            if result.startswith(marker):
+                result = result[len(marker) :]
+                changed = True
     return result
+
+
+def best_skills_base_name(skill_dir_name: str, current_name: str) -> str:
+    """Recover the display base for skills from xstongxue/best-skills."""
+
+    stripped = strip_current_source_prefix(current_name, MANAGED_PREFIXES)
+    if stripped:
+        return stripped
+    return "create-skill" if skill_dir_name == "skill-create" else skill_dir_name
 
 
 def read_frontmatter_name(skill_md: Path) -> str:
@@ -128,6 +166,8 @@ def discover_skills() -> list[SkillEntry]:
                         prefix="aris",
                         physical_path=target,
                         skill_md=skill_md,
+                        source_repo=ARIS_REPO,
+                        evidence_url=ARIS_URL,
                         symlink_path=link,
                     )
                 )
@@ -135,12 +175,33 @@ def discover_skills() -> list[SkillEntry]:
     for skill_dir in immediate_skill_dirs(LOCAL_SKILLS_DIR):
         if skill_dir.name == ".system":
             continue
+        if skill_dir.name == "patent-disclosure-skill":
+            source = "PatentDisclosureSkill"
+            prefix = ""
+            source_repo = PATENT_DISCLOSURE_REPO
+            evidence_url = PATENT_DISCLOSURE_URL
+            fixed_name = "patent-disclosure-skill"
+        elif skill_dir.name in BEST_SKILLS_DIRS:
+            source = "BestSkills"
+            prefix = "best-skills"
+            source_repo = BEST_SKILLS_REPO
+            evidence_url = BEST_SKILLS_URL
+            fixed_name = None
+        else:
+            source = "Unverified"
+            prefix = ""
+            source_repo = "unverified"
+            evidence_url = ""
+            fixed_name = None
         entries.append(
             SkillEntry(
-                source="Local",
-                prefix="local",
+                source=source,
+                prefix=prefix,
                 physical_path=skill_dir,
                 skill_md=skill_dir / "SKILL.md",
+                source_repo=source_repo,
+                evidence_url=evidence_url,
+                fixed_name=fixed_name,
             )
         )
 
@@ -151,6 +212,7 @@ def discover_skills() -> list[SkillEntry]:
                 prefix="system",
                 physical_path=skill_dir,
                 skill_md=skill_dir / "SKILL.md",
+                source_repo=SYSTEM_REPO,
             )
         )
 
@@ -162,6 +224,7 @@ def discover_skills() -> list[SkillEntry]:
                     prefix="github",
                     physical_path=skill_md.parent,
                     skill_md=skill_md,
+                    source_repo=GITHUB_PLUGIN_REPO,
                 )
             )
 
@@ -175,8 +238,24 @@ def build_plan(entries: list[SkillEntry]) -> list[RenamePlan]:
     plans: list[RenamePlan] = []
     for entry in entries:
         current_name = read_frontmatter_name(entry.skill_md)
-        base_name = strip_current_source_prefix(current_name, entry.prefix)
-        new_name = f"{entry.prefix}-{base_name}"
+        if entry.source in {"System", "GitHub"}:
+            base_name = current_name
+        elif entry.source == "BestSkills":
+            base_name = best_skills_base_name(entry.physical_path.name, current_name)
+        elif entry.fixed_name:
+            base_name = entry.fixed_name
+        else:
+            prefixes = (entry.prefix,) if entry.prefix else MANAGED_PREFIXES
+            base_name = strip_current_source_prefix(current_name, prefixes)
+
+        if entry.source in {"System", "GitHub"}:
+            new_name = current_name
+        elif entry.fixed_name:
+            new_name = entry.fixed_name
+        elif entry.prefix:
+            new_name = f"{entry.prefix}-{base_name}"
+        else:
+            new_name = base_name
         status = "unchanged" if current_name == new_name else "rename"
         plans.append(
             RenamePlan(
@@ -216,16 +295,18 @@ def relative_or_absolute(path: Path) -> str:
 
 
 def manifest_rows(plans: list[RenamePlan], before_only: bool = False) -> str:
-    header = "| Source | Physical path | Symlink path | Original name | New name | Status |\n"
-    sep = "|---|---|---|---|---|---|\n"
+    header = "| Source | Source repo | Evidence | Physical path | Symlink path | Original name | New name | Status |\n"
+    sep = "|---|---|---|---|---|---|---|---|\n"
     rows = []
     for plan in plans:
         symlink = relative_or_absolute(plan.entry.symlink_path) if plan.entry.symlink_path else ""
         new_name = "" if before_only else plan.new_name
         status = "backup" if before_only else plan.status
         rows.append(
-            "| {source} | `{path}` | {symlink} | `{old}` | {new} | {status} |".format(
+            "| {source} | {repo} | {evidence} | `{path}` | {symlink} | `{old}` | {new} | {status} |".format(
                 source=plan.entry.source,
+                repo=plan.entry.source_repo,
+                evidence=plan.entry.evidence_url,
                 path=relative_or_absolute(plan.entry.physical_path),
                 symlink=f"`{symlink}`" if symlink else "",
                 old=plan.current_name,
@@ -240,12 +321,12 @@ def write_manifests(plans: list[RenamePlan]) -> None:
     DOCS_DIR.mkdir(exist_ok=True)
     before = (
         "# Skill Display Name Manifest Before\n\n"
-        "Backup of SKILL.md frontmatter names before source-prefix renaming.\n\n"
+        "Backup of SKILL.md frontmatter names before open-source provenance renaming.\n\n"
         + manifest_rows(plans, before_only=True)
     )
     after = (
         "# Skill Display Name Manifest\n\n"
-        "Slash-menu display names are grouped by source using hyphen-safe prefixes. "
+        "Slash-menu display names are grouped by verified open-source provenance using hyphen-safe names. "
         "Only SKILL.md frontmatter `name:` fields are changed; physical directories, "
         "ARIS symlinks, and ARIS manifests are not renamed.\n\n"
         + manifest_rows(plans)
